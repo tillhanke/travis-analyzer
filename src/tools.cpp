@@ -39,7 +39,7 @@
 #include "xwordarray.h"
 #include "travis.h"
 #include "xintarray.h"
-
+#include <type_traits>
 
 #ifdef TARGET_WINDOWS
 #include <windows.h>
@@ -217,6 +217,86 @@ void LoadPosition()
 	longjmp(g_JumpBuf,1);
 }
 
+template<typename T>
+bool CheckPreAnswer(const char *question, T &answer) {
+    if (g_pKeyValueAnswers == NULL) {
+        return false;
+    }
+
+    std::string q = question;
+    
+    // Remove the default value part [value]
+    size_t pos = q.find_last_of('[');
+    if (pos != std::string::npos) {
+        q = q.substr(0, pos-1);
+    }
+    
+    // Trim leading and trailing spaces from the question
+    size_t start = q.find_first_not_of(" \t");
+    if (start != std::string::npos) {
+        q = q.substr(start);
+    }
+    size_t end = q.find_last_not_of(" \t");
+    if (end != std::string::npos) {
+        q = q.substr(0, end + 1);
+    }
+    auto it = g_pKeyValueAnswers->find(q);
+    if (it != g_pKeyValueAnswers->end()) {
+        std::string ans = it->second;
+        // Trim leading and trailing spaces from the answer
+        start = ans.find_first_not_of(" \t");
+        if (start != std::string::npos) {
+            ans = ans.substr(start);
+        }
+        end = ans.find_last_not_of(" \t");
+        if (end != std::string::npos) {
+            ans = ans.substr(0, end + 1);
+        }
+        
+        // Handle different types
+        if constexpr (std::is_same_v<T, bool>) {
+            if (mystricmp(ans.c_str(), "y") == 0 || mystricmp(ans.c_str(), "yes") == 0) {
+                answer = true;
+                return true;
+            }
+            if (mystricmp(ans.c_str(), "n") == 0 || mystricmp(ans.c_str(), "no") == 0) {
+                answer = false;
+                return true;
+            }
+        }
+        else if constexpr (std::is_same_v<T, int>) {
+            if (IsValidInteger(ans.c_str())) {
+                answer = atoi(ans.c_str());
+                return true;
+            }
+        }
+        else if constexpr (std::is_same_v<T, double>) {
+            if (IsValidFloat(ans.c_str())) {
+                answer = atof(ans.c_str());
+                return true;
+            }
+        }
+        else if constexpr (std::is_same_v<T, std::string>) {
+            answer = ans;
+            return true;
+        }
+    }
+    
+    return false;
+}
+
+// Specialization for CxString to maintain compatibility
+bool CheckPreAnswer(const char *question, CxString &answer) {
+// mprintf("DEBUG: check for CxString answer \n");
+    std::string ans;
+    if (CheckPreAnswer(question, ans)) {
+        answer = ans.c_str();
+        return true;
+    }
+    return false;
+}
+
+
 
 bool AskYesNo(const char *s, int def, ...)
 {
@@ -236,6 +316,12 @@ bool AskYesNo(const char *s, int def, ...)
 #else
 	XVSPRINTF_WINDOWS(obuf,s,def);
 #endif
+    // Check if we have a pre-answer
+    bool answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        BTOUT;
+        return answer;
+    }
 
 _again:
 	mprintf("%s",(const char*)obuf);
@@ -243,7 +329,7 @@ _again:
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+    myget(&buf, (const char*)obuf);  // Pass the question to myget
 /*	if (strcmp(buf,"$")==0)
 	{
 		BTOUT;
@@ -289,6 +375,13 @@ bool AskYesNo_ND(const char *s, ...)
 #else
 	XVSPRINTF_WINDOWS(obuf,s,s);
 #endif
+    // Check if we have a pre-answer
+    bool answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        BTOUT;
+        return answer;
+    }
+
 
 _again:
 	mprintf("%s",(const char*)obuf);
@@ -296,7 +389,7 @@ _again:
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+	myget(&buf, (const char*)obuf);  // Pass the question to myget
 /*	if (strcmp(buf,"$")==0)
 	{
 		BTOUT;
@@ -345,13 +438,21 @@ int AskUnsignedInteger(const char *s, int def, ...)
 	XVSPRINTF_WINDOWS(obuf,s,def);
 #endif
 
+    // Check if we have a pre-answer
+    int answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        BTOUT;
+        return answer;
+    }
+
+
 _again:
 	mprintf("%s",(const char*)obuf);
 	p = obuf;
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+    myget(&buf, (const char*)obuf);  // Pass the question to myget
 	if (strlen(buf)==0)
 		return def;
 	if (strlen(buf) > 9)
@@ -391,13 +492,19 @@ int AskInteger(const char *s, int def, ...)
 	XVSPRINTF_WINDOWS(obuf,s,def);
 #endif
 
+    // Check if we have a pre-answer
+    int answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        BTOUT;
+        return answer;
+    }
 _again:
 	mprintf("%s",(const char*)obuf);
 	p = obuf;
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+	myget(&buf, (const char*)obuf);  // Pass the question to myget
 	if (strlen(buf)==0)
 		return def;
 	if (strlen(buf) > 9)
@@ -437,13 +544,22 @@ int AskUnsignedInteger_ND(const char *s, ...)
 	XVSPRINTF_WINDOWS(obuf,s,s);
 #endif
 
+    // Check if we have a pre-answer
+    int answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        BTOUT;
+        return answer;
+    }
+
+
+
 _again:
 	mprintf("%s",(const char*)obuf);
 	p = obuf;
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+	myget(&buf, (const char*)obuf);  // Pass the question to myget
 	if (strlen(buf) == 0) {
 		eprintf("There is no default value. Enter a positive integer number.\n");
 		inpprintf("! There is no default value. Enter a positive integer number.\n");
@@ -486,13 +602,23 @@ int AskRangeInteger(const char *s, int mini, int maxi, int def, ...)
 	XVSPRINTF_WINDOWS(obuf,s,def);
 #endif
 
+    // Check if we have a pre-answer
+    int answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        if (answer >= mini && answer <= maxi) {
+            BTOUT;
+            return answer;
+        }
+    }
+
+
 _again:
 	mprintf("%s",(const char*)obuf);
 	p = obuf;
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+	myget(&buf, (const char*)obuf);  // Pass the question to myget
 	if (strlen(buf)==0)
 		return def;
 	if (strlen(buf) > 9)
@@ -531,6 +657,15 @@ double AskRangeFloat(const char *s, double mini, double maxi, double def, ...)
 #else
 	XVSPRINTF_WINDOWS(obuf,s,def);
 #endif
+    // Check if we have a pre-answer
+    double answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        if (answer >= mini && answer <= maxi) {
+            BTOUT;
+            return answer;
+        }
+    }
+
 
 _again:
 	mprintf("%s",(const char*)obuf);
@@ -538,7 +673,7 @@ _again:
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+	myget(&buf, (const char*)obuf);  // Pass the question to myget
 	if (strlen(buf)==0)
 		return def;
 	if (!IsValidFloat((const char*)buf))
@@ -574,13 +709,23 @@ int AskRangeInteger_ND(const char *s, int mini, int maxi, ...)
 	XVSPRINTF_WINDOWS(obuf,s,maxi);
 #endif
 
+    // Check if we have a pre-answer
+    int answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        if (answer >= mini && answer <= maxi) {
+            BTOUT;
+            return answer;
+        }
+    }
+
+
 _again:
 	mprintf("%s",(const char*)obuf);
 	p = obuf;
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+	myget(&buf, (const char*)obuf);  // Pass the question to myget
 	if (strlen(buf) == 0) {
 		eprintf("There is no default value. Enter an integer number between %d and %d.\n",mini,maxi);
 		inpprintf("! Invalid input. Enter an integer number between %d and %d.\n",mini,maxi);
@@ -619,6 +764,18 @@ void AskString_ND(const char *s, CxString *buf, ...)
 #else
 	XVSPRINTF_WINDOWS(obuf,s,buf);
 #endif
+    // Check if we have a pre-answer
+    std::string answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        if (answer == "none") {
+            buf->strcpy("");
+        } else {
+            buf->strcpy(answer.c_str());
+        }
+        BTOUT;
+        return;
+    }
+
 
 _again:
 	mprintf("%s",(const char*)obuf);
@@ -626,7 +783,7 @@ _again:
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(buf);
+	myget(buf, (const char*)obuf);  // Pass the question to myget
 /*	if (strcmp(buf,"$")==0)
 	{
 		BTOUT;
@@ -662,12 +819,23 @@ void AskString(const char *s, CxString *buf, const char *def, ...)
 	XVSPRINTF_WINDOWS(obuf,s,def);
 #endif
 
+    // Check if we have a pre-answer
+    std::string answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        if (answer == "none") {
+            buf->strcpy("");
+        } else {
+            buf->strcpy(answer.c_str());
+        }
+        BTOUT;
+        return;
+    }
 	mprintf("%s",(const char*)obuf);
 	p = obuf;
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(buf);
+    myget(buf, (const char*)obuf);  // Pass the question to myget
 /*	if (strcmp(buf,"$")==0)
 	{
 		BTOUT;
@@ -703,6 +871,13 @@ double AskFloat_ND(const char *s, ...)
 #else
 	XVSPRINTF_WINDOWS(obuf,s,s);
 #endif
+// Check if we have a pre-answer
+    double answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        BTOUT;
+        return answer;
+    }
+
 
 _again:
 	mprintf("%s",(const char*)obuf);
@@ -710,7 +885,7 @@ _again:
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+	myget(&buf, (const char*)obuf);  // Pass the question to myget
 /*	if (strcmp(buf,"$")==0)
 	{
 		BTOUT;
@@ -925,6 +1100,13 @@ double AskFloat(const char *s, double def, ...)
 #else
 	XVSPRINTF_WINDOWS(obuf,s,def);
 #endif
+    // Check if we have a pre-answer
+    double answer;
+    if (CheckPreAnswer((const char*)obuf, answer)) {
+        BTOUT;
+        return answer;
+    }
+
 
 _again:
 	mprintf("%s",(const char*)obuf);
@@ -932,7 +1114,7 @@ _again:
 	while ((*p == ' ') || (*p == '\n'))
 		p++;
 	inpprintf("! %s\n",p);
-	myget(&buf);
+    myget(&buf, (const char*)obuf);  // Pass the question to myget
 /*	if (strcmp(buf,"$")==0)
 	{
 		BTOUT;
@@ -1823,7 +2005,7 @@ _beg:
 }
 */
 
-
+/*
 void myget(CxString *st)
 {
 	BTIN;
@@ -1927,7 +2109,151 @@ _beg:
 
 	BTOUT; 
 }
+*/
 
+void myget(CxString *st, const char *question)
+{
+    BTIN;
+    FILE *t;
+
+    st->SetBufSize(4096);
+
+_beg:
+    if (g_fInputFile != NULL)
+    {
+        if (st->fgets(4095,g_fInputFile) == NULL)
+        {
+            if (feof(g_fInputFile))
+            {
+                eprintf("\nEnd of input file reached. Switching to keyboard input.\n\n");
+                fclose(g_fInputFile);
+                g_fInputFile = NULL;
+                g_bInputRedirected = false;
+                if (AskYesNo("    Do you want to write an input file for this session (y/n)? [yes] ",true))
+                {
+                    mprintf("    Copying contents of old input file to input.txt ...\n");
+                    FreeFileName("intmp.txt");
+                    if (!FileExist(g_sInputFile))
+                    {
+                        eprintf("Error: Input file \"%s\" is no longer available.\n\n",g_sInputFile);
+                        eprintf("*** Please note that the input file must not be named \"intmp.txt\". ***\n\n");
+                        abort();
+                    }
+                    rename(g_sInputFile,"intmp.txt");
+                    t = fopen("intmp.txt","rt");
+                    if (t == NULL)
+                    {
+                        eprintf("Error: Could not rename input file \"%s\" to \"intmp.txt\".\n\n",g_sInputFile);
+                        abort();
+                    }
+                    g_fInput = OpenFileWrite("input.txt",true);
+                    char buf[4096];
+                    while (!feof(t))
+                    {
+                        (void)!fgets(buf,4095,t);
+                        if (feof(t))
+                            break;
+                        buf[strlen(buf)-1] = 0;
+                        fprintf(g_fInput,"%s\n",buf);
+                    }
+                    fclose(t);
+                } 
+                mprintf("Please continue with answering the last question above.\n\n");
+                goto _beg;
+            } else
+            {
+                eprintf("\nError while reading input file.\n\n");
+                mprintf("\"End Of File\" has not been signaled. Some other weird error ^^\n\n");
+                mprintf("TRAVIS has to stop here, sorry.\n\n");
+                exit(0);
+            }
+        }
+    } else
+    {
+        if (st->fgets(4095,stdin) == NULL)
+        {
+            eprintf("\nError while reading input from stdin (probably end of input file reached).\n\n");
+            mprintf("Your redirected input file seems to have not enough lines.\n");
+            mprintf("The Operating System does not allow console applications with redirected input\n");
+            mprintf("to access the keyboard, so you cannot enter the missing lines per hand.\n\n");
+            mprintf("TRAVIS has to stop here. I'm sorry. Use the -i flag instead for reading input files.\n\n");
+            exit(0);
+        }
+    }
+    if (st->GetLength() >= 4090)
+        eprintf(" (Input line too long, truncated to 4090 characters) ");
+
+    if (st->GetLength() != 0)
+        (*st)(st->GetLength()-1) = 0;
+
+    if (g_bInputRedirected)
+    {
+        if (st->GetLength() == 0)
+        {
+            mprintf(WHITE,"<RETURN>\n");
+            return;
+        }
+        if ((*st)[0] == '!')
+            goto _beg; // Kommentar im Input File
+        mprintf(WHITE,"%s\n",(const char*)(*st));
+    } else
+    {
+        if (g_pLogFile != NULL)
+        {
+            fprintf(g_pLogFile,"%s\n",(const char*)(*st));
+            fflush(g_pLogFile);
+        }
+        if (g_fInput != NULL)
+        {
+            fprintf(g_fInput,"%s\n",(const char*)(*st));
+            fflush(g_fInput);
+        }
+        // Write question and answer to input.key if available
+        if (g_fInputKey != NULL && question != NULL) {
+            // Create a mutable copy of the question
+            char q_buf[4096];
+            strncpy(q_buf, question, sizeof(q_buf)-1);
+            q_buf[sizeof(q_buf)-1] = 0;
+            
+            // Extract default value if present
+            char *default_val = NULL;
+            char *p = strchr(q_buf, '[');
+            if (p != NULL) {
+                char *end = strchr(p, ']');
+                if (end != NULL) {
+                    *end = 0;
+                    default_val = p + 1;
+                }
+                *p = 0;
+            }
+            
+            // Trim leading and trailing spaces
+            char *q = q_buf;
+            while (*q == ' ' || *q == '\t') q++;
+            char *q_end = q + strlen(q) - 1;
+            while (q_end > q && (*q_end == ' ' || *q_end == '\t')) {
+                *q_end = 0;
+                q_end--;
+            }
+
+            // Write either user input or default value
+            if (st->GetLength() == 0 && default_val != NULL) {
+                fprintf(g_fInputKey, "%s = %s\n", q, default_val);
+            } else {
+                fprintf(g_fInputKey, "%s = %s\n", q, (const char*)(*st));
+            }
+            fflush(g_fInputKey);
+        }
+    }
+
+    BTOUT; 
+}
+
+// backward compatibility:
+void myget(CxString *st)
+{
+    myget(st, NULL);
+}
 
 bool FileExist(const char *s)
 {

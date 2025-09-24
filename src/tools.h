@@ -52,6 +52,10 @@
 #include <vector>
 #include <algorithm>
 #include <float.h>
+#include <string>
+#include <map>
+#include <type_traits>
+
 //#include <assert.h>
 
 
@@ -204,6 +208,10 @@ void LoadPosition();
 bool IsValidInteger(const char *s);
 bool IsValidUnsigned(const char *s);
 bool IsValidFloat(const char *s);
+bool ParseKeyValueInput(const char *filename, std::map<std::string, std::string> &answers);
+void WriteKeyValueAnswer(const char *key, const char *value);
+
+
 
 
 
@@ -279,9 +287,10 @@ void saxonize(char *buf);
 
 #endif
 
+extern std::map<std::string, std::string> *g_pKeyValueAnswers;
 
 //void myget(char *s);
-void myget(CxString *st);
+void myget(CxString *st, const char *question = NULL);
 int mystricmp(const char *s1, const char *s2);
 void RemoveDoubleBackslash(char *buf);
 const char* TreeElement(const char *s);

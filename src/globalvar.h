@@ -237,6 +237,7 @@ extern bool g_bSkipDoubleSteps;
 
 extern int g_iNumberPos; // Die wievielte Nummer in der XYZ-Kommentarzeile ist die Schrittzahl?
 extern FILE *g_fInput;
+extern FILE *g_fInputKey;
 
 extern bool g_bDipACF;
 extern bool g_bACF;
@@ -301,6 +302,9 @@ extern bool g_bVACFCacheMode;
 
 extern char *g_sInputFile;
 extern FILE *g_fInputFile;
+
+extern char *g_sInputKeyFile;
+extern FILE *g_fInputKeyFile;
 
 extern char *g_sControlFile;
 extern bool g_bControlRun;

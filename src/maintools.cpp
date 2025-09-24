@@ -2372,6 +2372,12 @@ bool ParseArgs(int argc, const char *argv[])
 			goto _argend;
 		}
 
+		if (mystricmp(argv[z],"-k")==0)
+		{
+			z++;
+			goto _argend;
+		}
+
 		if (mystricmp(argv[z],"-c")==0) {
 
 			z++;
@@ -2595,6 +2601,26 @@ void ParsePassiveArgs(int argc, const char *argv[])
 			strcpy(g_sControlFile,argv[z]);
 
 			g_bControlRun = true;
+		}
+
+		if (mystricmp(argv[z],"-k")==0)
+		{
+			z++;
+			if (z >= argc) {
+				NewException((double)(strlen(argv[z-1])+1)*sizeof(char),__FILE__,__LINE__,__PRETTY_FUNCTION__);
+			}
+			
+			if (g_pKeyValueAnswers == NULL) {
+				try { g_pKeyValueAnswers = new std::map<std::string, std::string>(); } catch(...) { g_pKeyValueAnswers = NULL; }
+				if (g_pKeyValueAnswers == NULL) NewException((double)(sizeof(std::map<std::string, std::string>)),__FILE__,__LINE__,__PRETTY_FUNCTION__);
+			}
+			
+			if (!ParseKeyValueInput(argv[z], *g_pKeyValueAnswers)) {
+				NewException((double)(strlen(argv[z])+1)*sizeof(char),__FILE__,__LINE__,__PRETTY_FUNCTION__);
+			}
+			try { g_sInputKeyFile = new char[strlen(argv[z])+1]; } catch(...) { g_sInputKeyFile = NULL; }
+			if (g_sInputKeyFile == NULL) NewException((double)(strlen(argv[z])+1)*sizeof(char),__FILE__,__LINE__,__PRETTY_FUNCTION__);
+			strcpy(g_sInputKeyFile, argv[z]);
 		}
 
 		z++;

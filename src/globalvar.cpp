@@ -245,6 +245,7 @@ bool g_bSkipDoubleSteps;
 
 int g_iNumberPos; // Die wievielte Nummer in der XYZ-Kommentarzeile ist die Schrittzahl?
 FILE *g_fInput;
+FILE *g_fInputKey;
 
 bool g_bDCDFirstFrame;
 CTimeStep *g_pDCDLabelsTS;
@@ -314,6 +315,11 @@ bool g_bVACFCacheMode;
 
 char *g_sInputFile;
 FILE *g_fInputFile;
+
+char *g_sInputKeyFile;
+FILE *g_fInputKeyFile;
+
+
 
 char *g_sControlFile;
 bool g_bControlRun;

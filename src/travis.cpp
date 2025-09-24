@@ -374,6 +374,24 @@ int main(int argc, const char *argv[])
 		if (IsTTY(stdin) && (!g_bInputRedirected))
 		{
 			g_fInput = OpenFileWrite("input.txt",true);
+            g_fInputKey = OpenFileWrite("input.key",true);
+            if (g_sInputKeyFile != NULL) {
+                FILE *src = fopen(g_sInputKeyFile, "rt");
+                // write mention that this was read from old key file:
+                mfprintf(g_fInputKey,"! Read content from old key file\n");
+                
+                if (src != NULL) {
+                        char buf[4096];
+                        while (fgets(buf, sizeof(buf), src) != NULL) {
+                                // Skip empty lines and comments
+                                if ((strlen(buf) > 0)) {
+                                        fputs(buf, g_fInputKey);
+                                }
+                        }
+                        fclose(src);
+                        fflush(g_fInputKey);
+                }
+            }
 			g_bInputRedirected = false;
 			inpprintf("! TRAVIS input file\n");
 			inpprintf("! Created with TRAVIS version compiled at %s %s\n",__DATE__,__TIME__);
