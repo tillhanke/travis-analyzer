@@ -33,11 +33,11 @@ CXX         = g++
 # You should not need to edit the following part
 #**************************************************************************
 
-CFLAGS      = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++14 -fsigned-char -pthread -O2
-CFLAGS_PROF = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++14 -fsigned-char -pthread -O2 -pg
-CFLAGS_DEB  = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++14 -fsigned-char -pthread -O0
-CFLAGS_REL  = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++14 -fsigned-char -pthread -O3 -march=athlon-fx
-CFLAGS_OMP  = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++14 -fsigned-char -pthread -O2 -fopenmp
+CFLAGS      = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++17 -fsigned-char -pthread -O2
+CFLAGS_PROF = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++17 -fsigned-char -pthread -O2 -pg
+CFLAGS_DEB  = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++17 -fsigned-char -pthread -O0
+CFLAGS_REL  = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++17 -fsigned-char -pthread -O3 -march=athlon-fx
+CFLAGS_OMP  = -g -Wall -Wextra -Wformat -Wformat-security -pedantic -std=c++17 -fsigned-char -pthread -O2 -fopenmp
 
 SRC  = $(wildcard src/*.cpp)
 SRC += $(wildcard src/libtravis/*.cpp)
