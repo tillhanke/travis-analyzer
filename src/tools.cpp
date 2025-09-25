@@ -187,6 +187,7 @@ void TextNormal()
 
 #endif
 
+std::map<std::string, std::string> *g_pKeyValueAnswers = NULL; // Moved here
 
 char* fgets_bin(char *buf, int n, FILE *a)
 {
@@ -3453,6 +3454,76 @@ bool isinteger(const char *s) {
 	return true;
 }
 
+
+bool ParseKeyValueInput(const char *filename, std::map<std::string, std::string> &answers) {
+    // mprintf("DEBUG: Opening key-value file: %s\n", filename);
+    FILE *a = fopen(filename, "rt");
+    if (a == NULL) {
+        eprintf("Could not open input file \"%s\" for reading.\n", filename);
+        return false;
+    }
+
+    char buf[4096];
+    while (!feof(a)) {
+        if (!fgets(buf, 4095, a))
+            continue;
+        
+        // Remove newline
+        buf[strlen(buf)-1] = 0;
+        
+        // mprintf("DEBUG: Read line: '%s'\n", buf);
+        
+        // Skip empty lines and comments
+        if (strlen(buf) == 0 || buf[0] == '!') {
+            // mprintf("DEBUG: Skipping empty line or comment\n");
+            continue;
+        }
+            
+        // Find the last equals sign
+        char *p = strrchr(buf, '=');
+        if (p == NULL) {
+            // mprintf("DEBUG: No equals sign found in line\n");
+            continue;
+        }
+            
+        // Split into key and value
+        *p = 0;
+        char *key = buf;
+        char *value = p + 1;
+        
+        // Trim whitespace from key
+        while (*key == ' ' || *key == '\t') key++;
+        char *key_end = key + strlen(key) - 1;
+        while (key_end > key && (*key_end == ' ' || *key_end == '\t')) {
+            *key_end = 0;
+            key_end--;
+        }
+        
+        // Trim whitespace from value
+        while (*value == ' ' || *value == '\t') value++;
+        char *value_end = value + strlen(value) - 1;
+        while (value_end > value && (*value_end == ' ' || *value_end == '\t')) {
+            *value_end = 0;
+            value_end--;
+        }
+        
+        // mprintf("DEBUG: Parsed key='%s', value='%s'\n", key, value);
+        
+        // Store in map
+        answers[key] = value;
+    }
+    
+    fclose(a);
+    // mprintf("DEBUG: Finished reading key-value file\n");
+    return true;
+}
+
+void WriteKeyValueAnswer(const char *key, const char *value) {
+    if (g_fInputKey != NULL) {
+        fprintf(g_fInputKey, "%s = %s\n", key, value);
+        fflush(g_fInputKey);
+    }
+}
 
 
 
